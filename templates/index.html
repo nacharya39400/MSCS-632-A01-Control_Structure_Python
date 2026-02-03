@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8"/>
+    <meta name="viewport" content="width=device-width, initial-scale=1"/>
+    <title>Employee Scheduler</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='styles.css') }}">
+</head>
+<body>
+<div class="container">
+    <header class="header">
+        <h1>Employee Scheduler</h1>
+        <p>Enter employees and their preferred shift for each day. Then generate a weekly schedule.</p>
+        <div class="pill">
+            Employees in system: <strong>{{ employee_count }}</strong>
+        </div>
+    </header>
+
+    <section class="card">
+        <h2>Add Employee</h2>
+
+        {% if error %}
+            <div class="error">{{ error }}</div>
+        {% endif %}
+
+        <form method="post" action="{{ url_for('add_employee') }}">
+            <div class="row">
+                <label>Name</label>
+                <input type="text" name="name" value="{{ form.name }}" placeholder="e.g., Alex Johnson" required/>
+            </div>
+            <div class="row">
+                <label>Please select your shift preferences</label>
+            </div>
+
+            <div class="grid">
+                {% for d in days %}
+                    <div class="day-card">
+                        <h3>{{ d.label }}</h3>
+                        <select name="{{ d.form_name }}">
+                            {% for s in shifts %}
+                                <option value="{{ s.name }}" {% if form.get(d.form_name) == s.name %}selected{% endif %}>
+                                    {{ s.label }}
+                                </option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                {% endfor %}
+            </div>
+
+            <div class="actions">
+                <button class="btn" type="submit">Add</button>
+                <button class="btn btn-secondary" type="submit" formaction="{{ url_for('reset') }}" formmethod="post">Reset All</button>
+            </div>
+        </form>
+    </section>
+
+    {% if employees|length > 0 %}
+        <section class="card">
+            <h2>Current Employees</h2>
+            <table class="table">
+                <thead>
+                <tr>
+                    <th>Name</th>
+                    <th>Preferences (Mon → Sun)</th>
+                </tr>
+                </thead>
+                <tbody>
+                {% for e in employees %}
+                    <tr>
+                        <td>{{ e.name }}</td>
+                        <td>
+                            {% for d in days %}
+                                {% set pref = e.preferences.get(d) %}
+                                <span class="tag">{{ pref.label if pref else '—' }}</span>
+                            {% endfor %}
+                        </td>
+                    </tr>
+                {% endfor %}
+                </tbody>
+            </table>
+
+            <form method="post" action="{{ url_for('generate') }}">
+                <button class="btn" type="submit">Generate Weekly Schedule</button>
+            </form>
+        </section>
+    {% endif %}
+
+    {% if has_schedule %}
+        <section class="card">
+            <h2>Latest Schedule</h2>
+            <p>You already generated a schedule.</p>
+            <a class="btn btn-secondary" href="{{ url_for('schedule') }}">View Schedule</a>
+        </section>
+    {% endif %}
+
+    <footer class="footer">
+        <small>
+            Rules: max 1 shift/day per employee, max 5 days/week, each shift tries to have 2 employees.
+        </small>
+    </footer>
+</div>
+</body>
+</html>
